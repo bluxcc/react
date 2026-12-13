@@ -6,22 +6,15 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 import type { GetPaymentsOptions } from '@bluxcc/core';
-import { ServerApi } from '@stellar/stellar-sdk/lib/esm/horizon';
-import { PaymentCallBuilder } from '@stellar/stellar-sdk/lib/esm/horizon/payment_call_builder';
+import type { Horizon } from '@stellar/stellar-sdk';
 
 import { getNetwork } from '../utils';
 import type { QueryOptions } from '../utils';
 
+type PaymentCallBuilder = ReturnType<Horizon.Server['payments']>;
 type R = {
   builder: PaymentCallBuilder;
-  response: ServerApi.CollectionPage<
-    | ServerApi.CreateAccountOperationRecord
-    | ServerApi.PaymentOperationRecord
-    | ServerApi.PathPaymentOperationRecord
-    | ServerApi.AccountMergeOperationRecord
-    | ServerApi.PathPaymentStrictSendOperationRecord
-    | ServerApi.InvokeHostFunctionOperationRecord
-  >;
+  response: Awaited<ReturnType<PaymentCallBuilder['call']>>;
 };
 type O = GetPaymentsOptions;
 

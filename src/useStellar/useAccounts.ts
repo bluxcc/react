@@ -9,11 +9,15 @@ import type {
   GetAccountsResult,
   GetAccountsOptions,
 } from '@bluxcc/core';
+import type { Horizon } from '@stellar/stellar-sdk';
 
 import { getNetwork } from '../utils';
 import type { QueryOptions } from '../utils';
 
-type R = GetAccountsResult;
+type R = {
+  builder: ReturnType<Horizon.Server['accounts']>;
+  response: GetAccountsResult['response'];
+};
 type O = GetAccountsOptions;
 
 /**
@@ -23,6 +27,7 @@ type O = GetAccountsOptions;
  * `forAsset` (accounts that hold a trustline to an asset), `sponsor` (accounts
  * sponsored by an address), or `forLiquidityPool` (accounts holding pool
  * shares). Standard pagination (`cursor`, `limit`, `order`) applies.
+ * A query that runs without options returns an error.
  *
  * @param options - One of the required filters above, plus optional
  *   `cursor` / `limit` / `order` and `network` (defaults to the active network).
@@ -64,13 +69,11 @@ export function useAccounts(
 
   const queryFn = useMemo(
     () => async () => {
-      // @ts-ignore
-      const opts: O = {
-        ...options,
-        network,
-      };
+      if (!options) {
+        throw new Error('useAccounts requires an account filter.');
+      }
 
-      return getAccounts(opts);
+      return getAccounts({ ...options, network });
     },
     [network, ...deps],
   );

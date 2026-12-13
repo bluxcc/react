@@ -20,7 +20,7 @@ export default {
       inlineDynamicImports: true,
     },
     {
-      file: 'dist/index.cjs.js',
+      file: 'dist/index.cjs',
       format: 'cjs',
       sourcemap: false,
       inlineDynamicImports: true,

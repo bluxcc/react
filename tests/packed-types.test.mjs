@@ -27,13 +27,15 @@ test('packed declarations compile for consumers and retain editor hints', async 
   await mkdir(modules);
   const packageDir = path.join(modules, pkg.name);
   await mkdir(packageDir, { recursive: true });
-  const packed = JSON.parse(
+  const packResult = JSON.parse(
     execFileSync(
       'npm',
       ['pack', '--ignore-scripts', '--json', '--pack-destination', root],
       { cwd: project, encoding: 'utf8' },
     ),
-  )[0];
+  );
+  const packed = Array.isArray(packResult) ? packResult[0] : packResult[pkg.name];
+  assert.ok(packed?.filename, `npm pack did not report a tarball for ${pkg.name}`);
   execFileSync('tar', [
     '-xzf',
     path.join(root, packed.filename),
@@ -74,12 +76,21 @@ test('packed declarations compile for consumers and retain editor hints', async 
   const react = pkg.name === '@bluxcc/react';
   let source = react
     ? `
-import { BluxProvider, useLoginOAuth, useLoginEmail, useLoginSms,
-  useLoginPasskey, useLoginWallet } from '@bluxcc/react';
+import { Asset, BluxProvider, useAccounts, usePayments, useLoginOAuth,
+  useLoginEmail, useLoginSms, useLoginPasskey, useLoginWallet } from '@bluxcc/react';
 import type { IUser } from '@bluxcc/core';
+import type { Horizon } from '@stellar/stellar-sdk';
 const provider = <BluxProvider config={{ appId: 'demo' }}>Hello</BluxProvider>;
 // @ts-expect-error appId is required
 const invalid = <BluxProvider config={{}}>Hello</BluxProvider>;
+const accounts = useAccounts({ forAsset: Asset.native() });
+const payments = usePayments({ forLedger: 1 });
+type AccountData = NonNullable<typeof accounts.data>;
+type PaymentData = NonNullable<typeof payments.data>;
+type AccountBuilderMatches = Expect<Equal<AccountData['builder'], ReturnType<Horizon.Server['accounts']>>>;
+type PaymentBuilder = ReturnType<Horizon.Server['payments']>;
+type PaymentBuilderMatches = Expect<Equal<PaymentData['builder'], PaymentBuilder>>;
+type PaymentResponseMatches = Expect<Equal<PaymentData['response'], Awaited<ReturnType<PaymentBuilder['call']>>>>;
 `
     : `
 import { createConfig, type IConfig } from '@bluxcc/core';
